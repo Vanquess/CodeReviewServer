@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: code-review-server
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+
+code-review:
+  output:
+    base-path: ./analysis-results
+  git:
+    default-branch: main
+  codex:
+    url: http://localhost:8000/v1/chat/completions
+    api-key: ${CODEX_API_KEY:}
+    timeout: 60000
+  schedule:
+    enabled: true
+    cron: "0 0 2 * * ?"
+
+logging:
+  level:
+    com.example.codereview: INFO
+    org.springframework: INFO
