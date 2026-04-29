@@ -26,6 +26,10 @@ public class CodeAnalysisService {
     private final CodexService codexService;
 
     public AnalysisResult analyzeRepository(RepositoryConfig config) {
+        return analyzeRepository(config, false);
+    }
+
+    public AnalysisResult analyzeRepository(RepositoryConfig config, boolean isScheduled) {
         String resultId = UUID.randomUUID().toString();
         AnalysisResult.AnalysisResultBuilder resultBuilder = AnalysisResult.builder()
                 .id(resultId)
@@ -35,16 +39,20 @@ public class CodeAnalysisService {
                 .startTime(LocalDateTime.now());
 
         try {
-            String localPath = gitService.cloneOrPullRepository(config);
-            String commitHash = gitService.getLatestCommitHash(localPath);
-            resultBuilder.commitHash(commitHash);
-
-            List<Issue> issues = analyzeCodebase(localPath);
-            resultBuilder.issues(issues);
-            resultBuilder.statistics(calculateStatistics(issues));
-            resultBuilder.status(AnalysisResult.AnalysisStatus.COMPLETED);
-
-            log.info("Analysis completed for {}: {} issues found", config.getUrl(), issues.size());
+            GitOperationResult gitResult = gitService.cloneOrPullRepository(config);
+            
+            resultBuilder.commitHash(gitResult.getCurrentCommitHash());
+            
+            if (isScheduled && !gitResult.isNewClone() && !gitResult.isHasChanges()) {
+                log.info("No changes detected in repository, skipping analysis: {}", config.getUrl());
+                resultBuilder.status(AnalysisResult.AnalysisStatus.SKIPPED_NO_CHANGES);
+            } else {
+                List<Issue> issues = analyzeCodebase(gitResult.getLocalPath());
+                resultBuilder.issues(issues);
+                resultBuilder.statistics(calculateStatistics(issues));
+                resultBuilder.status(AnalysisResult.AnalysisStatus.COMPLETED);
+                log.info("Analysis completed for {}: {} issues found", config.getUrl(), issues.size());
+            }
 
         } catch (Exception e) {
             log.error("Analysis failed for {}", config.getUrl(), e);

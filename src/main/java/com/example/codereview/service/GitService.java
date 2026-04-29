@@ -5,7 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.PullCommand;
+import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.CredentialsProvider;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.stereotype.Service;
@@ -20,19 +23,28 @@ import java.nio.file.Paths;
 @Service
 public class GitService {
 
-    public String cloneOrPullRepository(RepositoryConfig config) throws Exception {
+    public GitOperationResult cloneOrPullRepository(RepositoryConfig config) throws Exception {
         String repoName = extractRepoName(config.getUrl());
         Path localPath = Paths.get(System.getProperty("java.io.tmpdir"), "code-review", repoName);
         
+        GitOperationResult result;
         if (Files.exists(localPath)) {
-            log.info("Repository already exists, pulling latest changes: {}", localPath);
-            pullRepository(localPath.toString(), config);
+            log.info("Repository already exists, checking for changes: {}", localPath);
+            result = pullRepository(localPath.toString(), config);
         } else {
             log.info("Cloning repository to: {}", localPath);
             cloneRepository(config.getUrl(), localPath.toString(), config);
+            String commitHash = getLatestCommitHash(localPath.toString());
+            result = GitOperationResult.builder()
+                    .localPath(localPath.toString())
+                    .currentCommitHash(commitHash)
+                    .isNewClone(true)
+                    .hasChanges(true)
+                    .build();
+            log.info("Repository cloned successfully, commit: {}", commitHash);
         }
         
-        return localPath.toString();
+        return result;
     }
 
     private void cloneRepository(String url, String localPath, RepositoryConfig config) throws GitAPIException {
@@ -52,8 +64,11 @@ public class GitService {
         }
     }
 
-    private void pullRepository(String localPath, RepositoryConfig config) throws GitAPIException, IOException {
+    private GitOperationResult pullRepository(String localPath, RepositoryConfig config) throws GitAPIException, IOException {
         try (Git git = Git.open(new File(localPath))) {
+            ObjectId oldCommitId = git.log().setMaxCount(1).call().iterator().next();
+            String oldCommitHash = oldCommitId.getName();
+            
             PullCommand pullCommand = git.pull();
             
             if (config.getUsername() != null && !config.getUsername().isEmpty()) {
@@ -62,8 +77,23 @@ public class GitService {
                 pullCommand.setCredentialsProvider(credentialsProvider);
             }
 
-            pullCommand.call();
-            log.info("Repository pulled successfully: {}", localPath);
+            PullResult pullResult = pullCommand.call();
+            String newCommitHash = getLatestCommitHash(localPath);
+            
+            boolean hasChanges = !oldCommitHash.equals(newCommitHash);
+            
+            if (hasChanges) {
+                log.info("Repository updated, old commit: {}, new commit: {}", oldCommitHash, newCommitHash);
+            } else {
+                log.info("No changes detected in repository: {}", localPath);
+            }
+            
+            return GitOperationResult.builder()
+                    .localPath(localPath)
+                    .currentCommitHash(newCommitHash)
+                    .isNewClone(false)
+                    .hasChanges(hasChanges)
+                    .build();
         }
     }
 

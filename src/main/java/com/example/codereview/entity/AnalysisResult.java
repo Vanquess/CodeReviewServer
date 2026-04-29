@@ -18,6 +18,7 @@ public class AnalysisResult {
     private String repositoryUrl;
     private String branch;
     private String commitHash;
+    private String previousCommitHash;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private long durationMs;
@@ -61,6 +62,7 @@ public class AnalysisResult {
         PENDING,
         RUNNING,
         COMPLETED,
+        SKIPPED_NO_CHANGES,
         FAILED
     }
 }

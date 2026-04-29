@@ -37,17 +37,23 @@ public class AnalysisService {
     }
 
     public AnalysisResult analyze(String repoId) throws Exception {
+        return analyze(repoId, false);
+    }
+
+    private AnalysisResult analyze(String repoId, boolean isScheduled) throws Exception {
         RepositoryConfig config = repositories.get(repoId);
         if (config == null) {
             throw new IllegalArgumentException("Repository not found: " + repoId);
         }
         
         log.info("Starting analysis for repository: {}", config.getName());
-        AnalysisResult result = codeAnalysisService.analyzeRepository(config);
+        AnalysisResult result = codeAnalysisService.analyzeRepository(config, isScheduled);
         
         if (result.getStatus() == AnalysisResult.AnalysisStatus.COMPLETED) {
             String reportPath = reportService.saveReport(result);
             log.info("Analysis completed, report saved to: {}", reportPath);
+        } else if (result.getStatus() == AnalysisResult.AnalysisStatus.SKIPPED_NO_CHANGES) {
+            log.info("Analysis skipped for {}: no changes detected", config.getName());
         }
         
         recentResults.put(repoId, result);
@@ -64,7 +70,7 @@ public class AnalysisService {
                 .build();
         
         log.info("Starting manual analysis for repository: {}", repoUrl);
-        AnalysisResult result = codeAnalysisService.analyzeRepository(tempConfig);
+        AnalysisResult result = codeAnalysisService.analyzeRepository(tempConfig, false);
         
         if (result.getStatus() == AnalysisResult.AnalysisStatus.COMPLETED) {
             String reportPath = reportService.saveReport(result);
@@ -80,7 +86,7 @@ public class AnalysisService {
         for (RepositoryConfig config : repositories.values()) {
             if (config.isEnabled()) {
                 try {
-                    analyze(config.getId());
+                    analyze(config.getId(), true);
                 } catch (Exception e) {
                     log.error("Scheduled analysis failed for {}", config.getName(), e);
                 }
