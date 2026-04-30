@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +22,7 @@ import java.util.regex.Pattern;
 public class CodeAnalysisService {
 
     private final GitService gitService;
-    private final CodexService codexService;
+    private final AiService aiService;
 
     public AnalysisResult analyzeRepository(RepositoryConfig config) {
         return analyzeRepository(config, false);
@@ -115,17 +114,17 @@ public class CodeAnalysisService {
         List<Issue> issues = new ArrayList<>();
         
         try {
-            String codexResponse = codexService.analyzeCode(content, language);
-            issues.addAll(parseCodexResponse(codexResponse, filePath));
+            String aiResponse = aiService.analyzeCode(content, language);
+            issues.addAll(parseAiResponse(aiResponse, filePath));
         } catch (Exception e) {
-            log.warn("Codex analysis failed for {}, using local analysis", filePath);
+            log.warn("AI analysis failed for {}, using local analysis", filePath);
             issues.addAll(localAnalysis(content, filePath));
         }
         
         return issues;
     }
 
-    private List<Issue> parseCodexResponse(String response, String filePath) {
+    private List<Issue> parseAiResponse(String response, String filePath) {
         List<Issue> issues = new ArrayList<>();
         
         try {
@@ -153,7 +152,7 @@ public class CodeAnalysisService {
                 issues.add(issueBuilder.build());
             }
         } catch (Exception e) {
-            log.warn("Failed to parse Codex response, falling back to local analysis");
+            log.warn("Failed to parse AI response, falling back to local analysis");
         }
         
         return issues;

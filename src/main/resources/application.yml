@@ -8,15 +8,30 @@ spring:
     prefix: classpath:/templates/
     suffix: .html
     mode: HTML
+  datasource:
+    url: jdbc:sqlite:./codereview.db
+    driver-class-name: org.sqlite.JDBC
+    username: 
+    password: 
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+        format_sql: true
 
 code-review:
   output:
     base-path: ./analysis-results
   git:
     default-branch: main
-  codex:
+  ai:
+    provider: openai-compatible
     url: http://localhost:8000/v1/chat/completions
     api-key: ${CODEX_API_KEY:}
+    model: gpt-3.5-turbo
     timeout: 60000
   schedule:
     enabled: true

@@ -17,5 +17,5 @@ public class RepositoryConfig {
     private String localPath;
     private String username;
     private String password;
-    private boolean enabled;
+    private Boolean enabled;
 }
