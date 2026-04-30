@@ -18,4 +18,8 @@ public class RepositoryConfig {
     private String username;
     private String password;
     private Boolean enabled;
+    
+    public Boolean getEnabled() {
+        return enabled != null ? enabled : true;
+    }
 }

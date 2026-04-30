@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码审查服务 - 管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        header h1 {
+            font-size: 1.75rem;
+        }
+        .nav {
+            display: flex;
+            gap: 12px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+        .btn-light {
+            background: white;
+            color: #667eea;
+        }
+        .btn-light:hover {
+            background: #f7fafc;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn-danger {
+            background: #fc8181;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #f56565;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .card h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.25rem;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        .form-group label {
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+        .form-group input {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table th, .table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .table th {
+            background: #f7fafc;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        .table td {
+            color: #2d3748;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+        }
+        .status-badge.enabled {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .status-badge.disabled {
+            background: #fed7d7;
+            color: #991b1b;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8125rem;
+        }
+        .btn-green {
+            background: #48bb78;
+            color: white;
+        }
+        .btn-green:hover {
+            background: #38a169;
+        }
+        .btn-danger {
+            background: #fc8181;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #f56565;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .quick-actions {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 48px;
+            color: #718096;
+        }
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>管理后台</h1>
+            <div class="nav">
+                <a href="/" class="btn btn-light">← 返回首页</a>
+            </div>
+        </header>
+
+        <!-- 消息提示 -->
+        <div class="card" th:if="${success != null || error != null || info != null}">
+            <div th:if="${success != null}" style="padding: 16px; background: #dcfce7; color: #166534; border-radius: 8px; margin-bottom: 8px;">
+                ✅ <span th:text="${success}"></span>
+            </div>
+            <div th:if="${error != null}" style="padding: 16px; background: #fee2e2; color: #dc2626; border-radius: 8px; margin-bottom: 8px;">
+                ❌ <span th:text="${error}"></span>
+            </div>
+            <div th:if="${info != null}" style="padding: 16px; background: #dbeafe; color: #1d4ed8; border-radius: 8px;">
+                ℹ️ <span th:text="${info}"></span>
+            </div>
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="card">
+            <h2>快捷操作</h2>
+            <div class="quick-actions">
+                <form method="post" action="/admin/analysis/all" style="display: inline;">
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('确定要运行所有仓库的分析吗？')">运行所有分析</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- AI 配置 -->
+        <div class="card">
+            <h2>AI 服务配置</h2>
+            <div style="margin-bottom: 20px;">
+                <p><strong>Provider:</strong> <span th:text="${aiConfig.provider}"></span></p>
+                <p><strong>Model:</strong> <span th:text="${aiConfig.model}"></span></p>
+                <p><strong>URL:</strong> <span th:text="${aiConfig.url}"></span></p>
+            </div>
+            <div class="quick-actions">
+                <form method="post" action="/admin/test-ai" style="display: inline;">
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('确定要测试 AI 服务连接吗？')">测试 AI 连接</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 添加新仓库 -->
+        <div class="card">
+            <h2>添加新仓库</h2>
+            <form method="post" action="/admin/repository/add">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">仓库名称</label>
+                        <input type="text" id="name" name="name" required placeholder="例如：my-project">
+                    </div>
+                    <div class="form-group">
+                        <label for="url">Git 地址</label>
+                        <input type="text" id="url" name="url" required placeholder="例如：https://github.com/user/repo.git">
+                        <small style="color: #666; font-size: 0.875rem; display: block; margin-top: 4px;">
+                            ⚠️ 请输入完整的仓库地址，格式：https://github.com/用户名/仓库名
+                        </small>
+                    </div>
+                    <div class="form-group">
+                        <label for="branch">分支</label>
+                        <input type="text" id="branch" name="branch" value="main" placeholder="例如：main">
+                    </div>
+                    <div class="form-group">
+                        <label for="username">用户名（可选）</label>
+                        <input type="text" id="username" name="username" placeholder="如有需要">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">密码/Token（可选）</label>
+                        <input type="password" id="password" name="password" placeholder="如有需要">
+                        <small style="color: #666; font-size: 0.875rem; display: block; margin-top: 4px;">
+                            💡 <strong>GitHub 使用提示：</strong>对于 GitHub 私有仓库，建议使用 Personal Access Token：
+                            <ul style="margin: 8px 0 0 20px; padding: 0;">
+                                <li style="margin-bottom: 4px;">用户名可以填任意值（如：token）</li>
+                                <li style="margin-bottom: 4px;">密码填你的 Personal Access Token</li>
+                                <li style="margin-bottom: 4px;">Token 需要有 repo 权限</li>
+                            </ul>
+                        </small>
+                    </div>
+                    <div class="form-group full-width" style="text-align: right;">
+                        <button type="submit" class="btn btn-primary">添加仓库</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 仓库列表 -->
+        <div class="card">
+            <h2>已配置仓库</h2>
+            <table class="table" th:if="${repositories != null and #lists.size(repositories) > 0}">
+                <thead>
+                    <tr>
+                        <th>仓库名称</th>
+                        <th>Git 地址</th>
+                        <th>分支</th>
+                        <th>最新分析</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="repo : ${repositories}">
+                        <td th:text="${repo.name}">repo-name</td>
+                        <td th:text="${repo.url}">https://github.com/...</td>
+                        <td th:text="${repo.branch}">main</td>
+                        <td>
+                            <span th:if="${latestResults != null and latestResults[repo.id] != null}" 
+                                  th:text="${latestResults[repo.id].status} + ' - ' + (${latestResults[repo.id].statistics != null ? latestResults[repo.id].statistics.totalIssues : 0}) + ' 问题'">
+                                状态
+                            </span>
+                            <span th:unless="${latestResults != null and latestResults[repo.id] != null}">未分析</span>
+                        </td>
+                        <td>
+                            <span class="status-badge" th:class="'status-badge ' + (${repo.enabled} ? 'enabled' : 'disabled')" th:text="${repo.enabled} ? '已启用' : '已禁用'">已启用</span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <form method="post" th:action="'/admin/analysis/' + ${repo.id} + '/run'" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-green" 
+                                            onclick="return confirm('确定要运行分析吗？')">运行分析</button>
+                                </form>
+                                <a th:href="'/admin/repository/' + ${repo.id} + '/edit'" class="btn btn-sm btn-primary">编辑</a>
+                                <form method="post" th:action="'/admin/repository/' + ${repo.id} + '/delete'" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('确定要删除这个仓库吗？');">删除</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${repositories == null or #lists.size(repositories) == 0}">
+                <div class="empty-state-icon">📦</div>
+                <p>还没有配置任何仓库</p>
+                <p style="margin-top: 8px; font-size: 0.875rem;">使用上方表单添加您的第一个仓库吧！</p>
+            </div>
+        </div>
+
+        <!-- 最近分析历史 -->
+        <div class="card">
+            <h2>最近分析历史</h2>
+            <table class="table" th:if="${recentAnalyses != null and #lists.size(recentAnalyses) > 0}">
+                <thead>
+                    <tr>
+                        <th>仓库</th>
+                        <th>提交</th>
+                        <th>状态</th>
+                        <th>问题数</th>
+                        <th>耗时</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="result : ${recentAnalyses}">
+                        <td th:text="${result.repositoryUrl}">repo-url</td>
+                        <td th:text="${result.commitHash != null ? result.commitHash.substring(0, 7) : 'N/A'}">abc123</td>
+                        <td>
+                            <span class="status-badge" 
+                                  th:class="'status-badge ' + (${result.status.name() == 'COMPLETED' ? 'enabled' : 'disabled'})"
+                                  th:text="${result.status}">状态</span>
+                        </td>
+                        <td th:text="${result.statistics != null ? result.statistics.totalIssues : 0}">0</td>
+                        <td th:text="${result.durationMs} + 'ms'">1000ms</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${recentAnalyses == null or #lists.size(recentAnalyses) == 0}">
+                <div class="empty-state-icon">📊</div>
+                <p>还没有分析记录</p>
+            </div>
+        </div>
+
+        <!-- 手动分析 -->
+        <div class="card">
+            <h2>手动分析</h2>
+            <form method="post" action="/admin/analysis/manual">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="repoUrl">Git 地址</label>
+                        <input type="text" id="repoUrl" name="repoUrl" required placeholder="https://github.com/user/repo.git">
+                    </div>
+                    <div class="form-group">
+                        <label for="branch">分支</label>
+                        <input type="text" id="branch" name="branch" value="main" placeholder="main">
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <button type="submit" class="btn btn-primary">运行分析</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

@@ -210,38 +210,38 @@
         <div class="header">
             <h1>代码审查报告</h1>
             <div class="meta">
-                <span>仓库: ${result.repositoryUrl}</span>
-                <span>分支: ${result.branch}</span>
-                <span>提交: ${result.commitHash}</span>
-                <span>状态: <span class="status-badge status-${result.status.toString().toLowerCase()}">${result.status}</span></span>
-                <span>开始时间: ${result.startTime}</span>
-                <span>耗时: ${result.durationMs}ms</span>
+                <span>仓库: [[${result.repositoryUrl}]]</span>
+                <span>分支: [[${result.branch}]]</span>
+                <span>提交: [[${result.commitHash}]]</span>
+                <span>状态: <span th:class="'status-badge status-' + ${result.status.toString().toLowerCase()}">[[${result.status}]]</span></span>
+                <span>开始时间: [[${result.startTime}]]</span>
+                <span>耗时: [[${result.durationMs}]]ms</span>
             </div>
         </div>
 
         <div class="stats-grid">
             <div class="stat-card">
-                <div class="number" style="color: #333;">${result.statistics.totalIssues}</div>
+                <div class="number" style="color: #333;">[[${result.statistics.totalIssues}]]</div>
                 <div class="label">总问题数</div>
             </div>
             <div class="stat-card blocker">
-                <div class="number">${result.statistics.blockerCount}</div>
+                <div class="number">[[${result.statistics.blockerCount}]]</div>
                 <div class="label">阻塞</div>
             </div>
             <div class="stat-card critical">
-                <div class="number">${result.statistics.criticalCount}</div>
+                <div class="number">[[${result.statistics.criticalCount}]]</div>
                 <div class="label">严重</div>
             </div>
             <div class="stat-card major">
-                <div class="number">${result.statistics.majorCount}</div>
+                <div class="number">[[${result.statistics.majorCount}]]</div>
                 <div class="label">重要</div>
             </div>
             <div class="stat-card minor">
-                <div class="number">${result.statistics.minorCount}</div>
+                <div class="number">[[${result.statistics.minorCount}]]</div>
                 <div class="label">次要</div>
             </div>
             <div class="stat-card info">
-                <div class="number">${result.statistics.infoCount}</div>
+                <div class="number">[[${result.statistics.infoCount}]]</div>
                 <div class="label">信息</div>
             </div>
         </div>
@@ -250,19 +250,19 @@
             <h2>分类统计</h2>
             <div class="stats-grid" style="margin-bottom: 0;">
                 <div class="stat-card" style="border-left-color: #dc2626;">
-                    <div class="number" style="color: #dc2626;">${result.statistics.vulnerabilityCount}</div>
+                    <div class="number" style="color: #dc2626;">[[${result.statistics.vulnerabilityCount}]]</div>
                     <div class="label">漏洞</div>
                 </div>
                 <div class="stat-card" style="border-left-color: #f43f5e;">
-                    <div class="number" style="color: #f43f5e;">${result.statistics.bugCount}</div>
+                    <div class="number" style="color: #f43f5e;">[[${result.statistics.bugCount}]]</div>
                     <div class="label">缺陷</div>
                 </div>
                 <div class="stat-card" style="border-left-color: #f59e0b;">
-                    <div class="number" style="color: #f59e0b;">${result.statistics.codeSmellCount}</div>
+                    <div class="number" style="color: #f59e0b;">[[${result.statistics.codeSmellCount}]]</div>
                     <div class="label">代码异味</div>
                 </div>
                 <div class="stat-card" style="border-left-color: #3b82f6;">
-                    <div class="number" style="color: #3b82f6;">${result.statistics.securityHotspotCount}</div>
+                    <div class="number" style="color: #3b82f6;">[[${result.statistics.securityHotspotCount}]]</div>
                     <div class="label">安全热点</div>
                 </div>
             </div>
@@ -272,10 +272,10 @@
             <h2>高危问题 (BLOCKER/CRITICAL)</h2>
             <div class="issue-list">
                 <div th:each="issue : ${highPriorityIssues}" 
-                     th:class="issue-card ${issue.severity.toString().toLowerCase()}">
+                     th:class="'issue-card ' + ${issue.severity.toString().toLowerCase()}">
                     <div class="issue-header">
                         <span class="issue-title">[[${issue.title}]]</span>
-                        <span th:class="issue-severity severity-${issue.severity.toString().toLowerCase()}">
+                        <span th:class="'issue-severity severity-' + ${issue.severity.toString().toLowerCase()}">
                             [[${issue.severity}]]
                         </span>
                     </div>
@@ -298,10 +298,10 @@
             <h2>中危问题 (MAJOR)</h2>
             <div class="issue-list">
                 <div th:each="issue : ${mediumPriorityIssues}" 
-                     th:class="issue-card ${issue.severity.toString().toLowerCase()}">
+                     th:class="'issue-card ' + ${issue.severity.toString().toLowerCase()}">
                     <div class="issue-header">
                         <span class="issue-title">[[${issue.title}]]</span>
-                        <span th:class="issue-severity severity-${issue.severity.toString().toLowerCase()}">
+                        <span th:class="'issue-severity severity-' + ${issue.severity.toString().toLowerCase()}">
                             [[${issue.severity}]]
                         </span>
                     </div>
@@ -332,11 +332,11 @@
             </div>
             <div class="issue-list" id="allIssuesList">
                 <div th:each="issue : ${allIssues}" 
-                     th:class="issue-card ${issue.severity.toString().toLowerCase()}"
+                     th:class="'issue-card ' + ${issue.severity.toString().toLowerCase()}"
                      th:data-severity="${issue.severity}">
                     <div class="issue-header">
                         <span class="issue-title">[[${issue.title}]]</span>
-                        <span th:class="issue-severity severity-${issue.severity.toString().toLowerCase()}">
+                        <span th:class="'issue-severity severity-' + ${issue.severity.toString().toLowerCase()}">
                             [[${issue.severity}]]
                         </span>
                     </div>
@@ -353,7 +353,7 @@
         </div>
 
         <div class="footer">
-            <p>代码审查报告生成于 ${result.endTime}</p>
+            <p>代码审查报告生成于 [[${result.endTime}]]</p>
             <p style="margin-top: 5px;">基于 SonarQube 代码质量标准 | 由 CodeReviewServer 生成</p>
         </div>
     </div>

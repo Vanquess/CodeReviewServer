@@ -2,13 +2,16 @@ package com.example.codereview.controller;
 
 import com.example.codereview.entity.AnalysisResult;
 import com.example.codereview.entity.RepositoryConfig;
+import com.example.codereview.service.AiService;
 import com.example.codereview.service.AnalysisService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -17,6 +20,7 @@ import java.util.List;
 public class AnalysisController {
 
     private final AnalysisService analysisService;
+    private final AiService aiService;
 
     @PostMapping("/repositories")
     public ResponseEntity<RepositoryConfig> addRepository(@RequestBody RepositoryConfig config) {
@@ -72,5 +76,21 @@ public class AnalysisController {
     public ResponseEntity<Void> runAllAnalysis() {
         analysisService.analyzeAllScheduled();
         return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/test-ai")
+    public ResponseEntity<Map<String, Object>> testAiConnection() {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            String result = aiService.testConnection();
+            response.put("success", true);
+            response.put("message", result);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("AI connection test failed", e);
+            response.put("success", false);
+            response.put("message", "测试失败: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
     }
 }

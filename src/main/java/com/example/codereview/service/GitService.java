@@ -24,27 +24,75 @@ import java.nio.file.Paths;
 public class GitService {
 
     public GitOperationResult cloneOrPullRepository(RepositoryConfig config) throws Exception {
+        validateRepositoryUrl(config.getUrl());
+        
         String repoName = extractRepoName(config.getUrl());
         Path localPath = Paths.get(System.getProperty("java.io.tmpdir"), "code-review", repoName);
         
-        GitOperationResult result;
-        if (Files.exists(localPath)) {
-            log.info("Repository already exists, checking for changes: {}", localPath);
-            result = pullRepository(localPath.toString(), config);
-        } else {
-            log.info("Cloning repository to: {}", localPath);
-            cloneRepository(config.getUrl(), localPath.toString(), config);
-            String commitHash = getLatestCommitHash(localPath.toString());
-            result = GitOperationResult.builder()
-                    .localPath(localPath.toString())
-                    .currentCommitHash(commitHash)
-                    .isNewClone(true)
-                    .hasChanges(true)
-                    .build();
-            log.info("Repository cloned successfully, commit: {}", commitHash);
+        try {
+            GitOperationResult result;
+            if (Files.exists(localPath)) {
+                log.info("Repository already exists, checking for changes: {}", localPath);
+                result = pullRepository(localPath.toString(), config);
+            } else {
+                log.info("Cloning repository to: {}", localPath);
+                cloneRepository(config.getUrl(), localPath.toString(), config);
+                String commitHash = getLatestCommitHash(localPath.toString());
+                result = GitOperationResult.builder()
+                        .localPath(localPath.toString())
+                        .currentCommitHash(commitHash)
+                        .isNewClone(true)
+                        .hasChanges(true)
+                        .build();
+                log.info("Repository cloned successfully, commit: {}", commitHash);
+            }
+            
+            return result;
+        } catch (Exception e) {
+            if (e instanceof org.eclipse.jgit.api.errors.TransportException && 
+                (e.getMessage().contains("not authorized") || e.getMessage().contains("authentication failed"))) {
+                throw new Exception(
+                    "Git 认证失败，请检查：\n" +
+                    "1. 如果是私有仓库，请提供正确的认证信息\n" +
+                    "2. 对于 GitHub，建议使用 Personal Access Token（用户名任意，密码填 Token）\n" +
+                    "3. 确保 Token 有仓库的读取权限\n" +
+                    "错误详情: " + e.getMessage()
+                );
+            } else if (e instanceof org.eclipse.jgit.api.errors.TransportException && 
+                       e.getMessage().contains("not found")) {
+                throw new Exception(
+                    "仓库未找到，请检查：\n" +
+                    "1. 仓库地址是否正确\n" +
+                    "2. 仓库是否为公开仓库\n" +
+                    "3. 如果是私有仓库，请提供认证信息\n" +
+                    "错误详情: " + e.getMessage()
+                );
+            }
+            throw e;
+        }
+    }
+
+    private void validateRepositoryUrl(String url) throws IllegalArgumentException {
+        if (url == null || url.trim().isEmpty()) {
+            throw new IllegalArgumentException("仓库地址不能为空");
         }
         
-        return result;
+        String cleanedUrl = url.trim();
+        
+        // 检查是否是有效的 Git 仓库地址格式
+        boolean hasValidPath = cleanedUrl.matches("^https?://[^/]+/[^/]+/[^/]+.*$");
+        boolean endsWithGit = cleanedUrl.endsWith(".git");
+        
+        if (!hasValidPath && !endsWithGit) {
+            throw new IllegalArgumentException(
+                "请输入有效的仓库地址，格式应为：\n" +
+                "https://github.com/用户名/仓库名\n" +
+                "或\n" +
+                "https://github.com/用户名/仓库名.git"
+            );
+        }
+        
+        log.info("Repository URL validation passed: {}", cleanedUrl);
     }
 
     private void cloneRepository(String url, String localPath, RepositoryConfig config) throws GitAPIException {
@@ -53,9 +101,8 @@ public class GitService {
                 .setDirectory(new File(localPath))
                 .setBranch(config.getBranch() != null ? config.getBranch() : "main");
 
-        if (config.getUsername() != null && !config.getUsername().isEmpty()) {
-            CredentialsProvider credentialsProvider = 
-                new UsernamePasswordCredentialsProvider(config.getUsername(), config.getPassword());
+        CredentialsProvider credentialsProvider = getCredentialsProvider(config);
+        if (credentialsProvider != null) {
             cloneCommand.setCredentialsProvider(credentialsProvider);
         }
 
@@ -71,9 +118,8 @@ public class GitService {
             
             PullCommand pullCommand = git.pull();
             
-            if (config.getUsername() != null && !config.getUsername().isEmpty()) {
-                CredentialsProvider credentialsProvider = 
-                    new UsernamePasswordCredentialsProvider(config.getUsername(), config.getPassword());
+            CredentialsProvider credentialsProvider = getCredentialsProvider(config);
+            if (credentialsProvider != null) {
                 pullCommand.setCredentialsProvider(credentialsProvider);
             }
 
@@ -122,5 +168,16 @@ public class GitService {
             repoName = repoName.substring(lastSlash + 1);
         }
         return repoName;
+    }
+
+    private CredentialsProvider getCredentialsProvider(RepositoryConfig config) {
+        if (config.getPassword() != null && !config.getPassword().isEmpty()) {
+            String username = (config.getUsername() != null && !config.getUsername().isEmpty()) 
+                ? config.getUsername() 
+                : "oauth2";
+            log.info("Using credentials with username: {}", username);
+            return new UsernamePasswordCredentialsProvider(username, config.getPassword());
+        }
+        return null;
     }
 }

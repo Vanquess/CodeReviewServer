@@ -6,12 +6,15 @@ import com.example.codereview.repository.RepositoryConfigRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -46,6 +49,18 @@ public class AnalysisService {
         repositoryConfigRepository.save(entity);
         repositories.put(config.getId(), config);
         log.info("Repository added: {}", config.getName());
+    }
+
+    @Transactional
+    public void updateRepository(RepositoryConfig config) {
+        RepositoryConfigEntity entity = RepositoryConfigEntity.fromRepositoryConfig(config);
+        repositoryConfigRepository.save(entity);
+        repositories.put(config.getId(), config);
+        log.info("Repository updated: {}", config.getName());
+    }
+
+    public RepositoryConfig getRepository(String id) {
+        return repositories.get(id);
     }
 
     @Transactional
@@ -130,6 +145,14 @@ public class AnalysisService {
                 .findFirstByRepositoryUrlOrderByCreatedAtDesc(config.getUrl());
         
         return entityOpt.map(AnalysisResultEntity::toAnalysisResult).orElse(null);
+    }
+
+    public List<AnalysisResult> getRecentAnalyses(int limit) {
+        Pageable pageable = PageRequest.of(0, limit);
+        List<AnalysisResultEntity> entities = analysisResultRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return entities.stream()
+                .map(AnalysisResultEntity::toAnalysisResult)
+                .collect(Collectors.toList());
     }
 
     @Transactional

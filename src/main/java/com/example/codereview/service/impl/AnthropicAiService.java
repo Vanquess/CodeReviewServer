@@ -76,6 +76,69 @@ public class AnthropicAiService implements AiService {
             throw new RuntimeException("No content in AI response");
         }
     }
+
+    @Override
+    public String testConnection() throws Exception {
+        log.info("Testing Anthropic AI service at: {}", aiConfig.getUrl());
+        
+        AnthropicRequest request = AnthropicRequest.builder()
+                .model(aiConfig.getModel())
+                .messages(Collections.singletonList(
+                        AiMessage.builder().role("user").content("你好，请回复'测试成功'").build()
+                ))
+                .max_tokens(100)
+                .temperature(0.3)
+                .build();
+        
+        String jsonBody = objectMapper.writeValueAsString(request);
+        RequestBody body = RequestBody.create(jsonBody, MediaType.parse("application/json"));
+        
+        Request.Builder requestBuilder = new Request.Builder()
+                .url(aiConfig.getUrl())
+                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("anthropic-version", "2023-06-01");
+        
+        if (aiConfig.getApiKey() != null && !aiConfig.getApiKey().isEmpty()) {
+            requestBuilder.addHeader("x-api-key", aiConfig.getApiKey());
+        }
+        
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(aiConfig.getTimeout(), TimeUnit.MILLISECONDS)
+                .readTimeout(aiConfig.getTimeout(), TimeUnit.MILLISECONDS)
+                .writeTimeout(aiConfig.getTimeout(), TimeUnit.MILLISECONDS)
+                .build();
+        
+        long startTime = System.currentTimeMillis();
+        
+        try (Response response = client.newCall(requestBuilder.build()).execute()) {
+            long endTime = System.currentTimeMillis();
+            long latency = endTime - startTime;
+            
+            if (!response.isSuccessful()) {
+                String errorBody = response.body() != null ? response.body().string() : "No error body";
+                throw new RuntimeException("AI API call failed: " + response.code() + ", Error: " + errorBody);
+            }
+            
+            ResponseBody responseBody = response.body();
+            if (responseBody == null) {
+                throw new RuntimeException("AI API returned empty response");
+            }
+            
+            String responseJson = responseBody.string();
+            AnthropicResponse anthropicResponse = objectMapper.readValue(responseJson, AnthropicResponse.class);
+            
+            String result;
+            if (anthropicResponse.getContent() != null && !anthropicResponse.getContent().isEmpty()) {
+                result = anthropicResponse.getContent().get(0).getText();
+            } else {
+                throw new RuntimeException("No content in AI response");
+            }
+            
+            return String.format("测试成功！\n服务地址：%s\n延迟：%dms\n模型：%s\n响应内容：%s",
+                    aiConfig.getUrl(), latency, aiConfig.getModel(), result);
+        }
+    }
     
     private String buildAnalysisPrompt(String code, String language) {
         return """

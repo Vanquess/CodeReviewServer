@@ -14,4 +14,6 @@ public interface AnalysisResultRepository extends JpaRepository<AnalysisResultEn
     Optional<AnalysisResultEntity> findFirstByRepositoryUrlOrderByCreatedAtDesc(String repositoryUrl);
     
     List<AnalysisResultEntity> findByRepositoryUrlOrderByCreatedAtDesc(String repositoryUrl, Pageable pageable);
+    
+    List<AnalysisResultEntity> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }
